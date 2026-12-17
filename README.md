@@ -15,6 +15,7 @@ Abre `index.html` en el navegador o publícalo con GitHub Pages. La página es a
 - Detalle de los grupos programados al pasar el cursor por cada celda.
 - Selector «Cuadro»: «Por hora» muestra las 16 horas de cada día; «Por día» muestra los meses en filas y los días en columnas con las horas ocupadas de cada día.
 - Tabla «Horas ocupadas por día»: día de la semana, fecha y horas ocupadas por instalación; solo incluye los días y las instalaciones con al menos un grupo programado.
+- Al seleccionar una fecha de la tabla se muestra el detalle de actividades y grupos de ese día: instalación, actividad, horario, horas en el día, días y vigencia.
 - Días festivos 2027 marcados con encabezado verde oscuro: 1 ene, 1 feb, 15, 25, 26 y 27 mar, 1 y 10 may, 15 y 16 sep, 15 nov y 25 dic. Se bloquean completos: no cuentan como horas ocupadas, ventanas fijas ni horas con disponibilidad.
 - Descarga del reporte en Excel (cuadrícula a colores y lista de grupos programados).
 

@@ -127,6 +127,16 @@ table.ym{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabula
 .ylg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:10px;align-items:center}
 .ylg i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:#F3F4F6;border:1px solid var(--line)}
 .ylg i.we{background:#E3E3E3}.ylg i.f{background:var(--deep);border-color:var(--deep)}
+.dt tr.pick{cursor:pointer}.dt tr.pick:hover td{background:light-dark(#F1F6F4,#1d2b36)}
+.dt tr.pick:focus-visible{outline:2px solid var(--oro);outline-offset:-2px}
+.dt tr.pick.on td{background:light-dark(#DCEAE5,#22404a);font-weight:700}.dt tr.pick.on td:first-child{box-shadow:inset 4px 0 0 var(--navy)}
+.gdet{margin-top:18px;width:fit-content;max-width:100%}
+.ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.ghead h3{margin:0;font-size:17px;color:light-dark(#002F2A,#e6ebf0)}.ghead p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.gclose{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+.gclose:hover{border-color:var(--navy)}
+.dt.gt td.wrap{white-space:normal;min-width:180px;max-width:340px}
+.dt.gt th{max-width:none}
 .logos{background:#fff;border-bottom:3px solid #A57F2C;padding:12px 0}.logos .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}.logos img{display:block;height:56px;width:auto;max-width:100%;object-fit:contain;object-position:left}.dep{margin:0 0 0 auto;text-align:right;color:#1E5B4F;font-size:13.5px;line-height:1.4}.dep b{font-weight:700}@media(max-width:600px){.logos img{height:auto}}
 </style>
 </head>
@@ -488,13 +498,34 @@ function DayTable({data,scope,days,slots,occ}){
   },[data,scope,days,slots,occ]);
   const one=res.n===1,uo=new Set(res.ids.map(i=>data.i[i][2])).size===1;
   const fdate=new Intl.DateTimeFormat('es-MX',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+  const [sel,setSel]=useState(null);
+  const cur=sel!=null&&res.rows.some(r=>r.d===sel)?sel:null;
+  const det=useMemo(()=>{if(cur==null)return null;
+    const hrs=new Map(),occI=new Map();
+    for(const h of slots){const gs=occ.o[(cur-occ.y0)*16+h-6];if(!gs)continue;const seenI=new Set();
+      for(const g of gs){hrs.set(g,(hrs.get(g)||0)+1);const ii=data.g[g][0];if(!seenI.has(ii)){seenI.add(ii);occI.set(ii,(occI.get(ii)||0)+1)}}}
+    const order=new Map(res.ids.map((id,k)=>[id,k]));
+    const list=[...hrs.keys()].sort((a,b)=>{const A=data.g[a],B=data.g[b];return (order.get(A[0])-order.get(B[0]))||(A[3]-B[3])||coll.compare(data.a[A[1]],data.a[B[1]])});
+    return{list,hrs,acts:new Set(list.map(g=>data.g[g][1])).size,h:[...occI.values()].reduce((a,b)=>a+b,0)};
+  },[cur,slots,occ,data,res]);
+  const pick=d=>setSel(s=>s===d?null:d);
+  const fd=s=>fdate.format(dt(s));
   return html`<section class="dtab">
-    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}.</p>
+    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}. Selecciona una fecha para ver sus actividades y grupos.</p>
     <div class="dwrap"><table class="dt">
       <thead><tr><th>Día</th><th>Fecha</th>${res.ids.map(i=>html`<th key=${i} class="num">${one?'Horas ocupadas':uo?data.i[i][3]:`${data.i[i][2]} · ${data.i[i][3]}`}</th>`)}</tr></thead>
-      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d} class=${HOL.has(r.d)?'fest':null}><td>${WD[dow(r.d)]}${HOL.has(r.d)?html` <span class="ftag">Festivo</span>`:''}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
+      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d} class=${'pick'+(HOL.has(r.d)?' fest':'')+(cur===r.d?' on':'')} tabIndex="0" aria-selected=${cur===r.d} onClick=${()=>pick(r.d)} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(r.d)}}}><td>${WD[dow(r.d)]}${HOL.has(r.d)?html` <span class="ftag">Festivo</span>`:''}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
       ${res.ids.length?html`<tfoot><tr><td colSpan="2">Total</td>${res.tot.map((v,k)=>html`<td key=${k} class="num">${fmtN(v)}</td>`)}</tr></tfoot>`:null}
     </table></div>
+    ${det?html`<div class="gdet" aria-live="polite">
+      <div class="ghead"><div><h3>Actividades y grupos del ${fmtLong.format(dt(cur))}</h3>
+        <p>${fmtN(det.list.length)} ${det.list.length===1?'grupo':'grupos'} · ${fmtN(det.acts)} ${det.acts===1?'actividad':'actividades'} · ${fmtN(det.h)} ${det.h===1?'hora ocupada':'horas ocupadas'}</p></div>
+        <button class="gclose" onClick=${()=>setSel(null)} aria-label="Cerrar detalle">Cerrar</button></div>
+      <div class="dwrap"><table class="dt gt">
+        <thead><tr>${one?null:html`<th>${uo?'Instalación':'UOPSI · Instalación'}</th>`}<th>Actividad</th><th>Horario</th><th class="num">Horas en el día</th><th>Días</th><th>Vigencia</th></tr></thead>
+        <tbody>${det.list.map(g=>{const x=data.g[g],ins=data.i[x[0]];return html`<tr key=${g}>
+          ${one?null:html`<td class="wrap">${uo?ins[3]:`${ins[2]} · ${ins[3]}`}</td>`}<td class="wrap"><b>${data.a[x[1]]}</b></td><td>${hm(x[3])}–${hm(x[4])}</td><td class="num">${det.hrs.get(g)}</td><td>${daysTxt(x[2])}</td><td>${fd(x[5])} – ${fd(x[6])}</td></tr>`})}</tbody>
+      </table></div></div>`:null}
   </section>`;
 }
 
