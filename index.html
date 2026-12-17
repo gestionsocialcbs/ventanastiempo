@@ -113,6 +113,20 @@ table.dt{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 .foot input{display:none}
 .msg{padding:10px 14px;border-radius:8px;background:light-dark(#fff4d6,#3a3016);font-size:14px;margin-bottom:10px}
 @media(max-width:600px){.nav .lbl{min-width:120px}.kpi b{font-size:24px}}
+.ymap{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.yscroll{overflow-x:auto}
+table.ym{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabular-nums}
+.ym th{font-size:11px;color:var(--mute);font-weight:600;padding:0 0 2px}
+.ym th.m{text-align:left;color:var(--deep);font-size:12.5px;padding-right:8px;white-space:nowrap}
+.ym td{width:30px;height:30px;min-width:30px;border-radius:4px;text-align:center;font-size:12px;font-weight:700;background:#F3F4F6;color:#fff;position:relative;line-height:1;padding-top:6px;vertical-align:middle}
+.ym td .wd{position:absolute;top:2px;left:3px;font-size:8px;font-weight:600;opacity:.55}
+.ym td.z{background:#F3F4F6;color:#9aa3ad}.ym td.we{background:#E3E3E3;color:#9aa3ad}
+.ym td.f{background:var(--deep);color:#fff}.ym td.x{background:none}
+.ym td.hi{outline:2px solid var(--oro);outline-offset:-2px}
+.ym td.t,.ym th.t{background:none;color:var(--deep);width:auto;padding-left:10px;text-align:right;font-size:12.5px}
+.ylg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:10px;align-items:center}
+.ylg i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:#F3F4F6;border:1px solid var(--line)}
+.ylg i.we{background:#E3E3E3}.ylg i.f{background:var(--deep);border-color:var(--deep)}
 .logos{background:#fff;border-bottom:3px solid #A57F2C;padding:12px 0}.logos .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}.logos img{display:block;height:56px;width:auto;max-width:100%;object-fit:contain;object-position:left}.dep{margin:0 0 0 auto;text-align:right;color:#1E5B4F;font-size:13.5px;line-height:1.4}.dep b{font-weight:700}@media(max-width:600px){.logos img{height:auto}}
 </style>
 </head>
@@ -227,12 +241,13 @@ function App({init}){
   const year=2027;
   const [month,setMonth]=useState(init.month??0);
   const [full,setFull]=useState(init.full===undefined?true:!!init.full);
+  const [mode,setMode]=useState(init.mode==='dia'?'dia':'hora');
   const [only,setOnly]=useState(!!init.only);
   const [prog,setProg]=useState(!!init.prog);
   const [tip,setTip]=useState(null);
   const [msg,setMsg]=useState('');
   const scr=useRef();
-  const st=useRef();st.current={f,month,full,only,prog};
+  const st=useRef();st.current={f,month,full,only,prog,mode};
   useEffect(()=>{window.claude?.hot?.snapshot?.(()=>st.current)},[]);
 
 
@@ -322,6 +337,10 @@ function App({init}){
         <button class=${full?'on':''} onClick=${()=>setFull(true)}>Ver año completo</button>
         <button class=${!full?'on':''} onClick=${()=>setFull(false)}>Mes</button>
       </div></div>
+      <div class="fld"><span>Cuadro</span><div class="nav">
+        <button class=${mode==='hora'?'on':''} onClick=${()=>setMode('hora')} title="Las 16 horas de cada día">Por hora</button>
+        <button class=${mode==='dia'?'on':''} onClick=${()=>{setMode('dia');setTip(null)}} title="Meses en filas y días en columnas">Por día</button>
+      </div></div>
       <div class="fld"><span>${full?'Ir al mes':'Mes'}</span><div class="nav">
         <button aria-label="Mes anterior" onClick=${()=>step(-1)} disabled=${full||month===0}>‹</button>
         <select id="month" class="lbl" value=${month} onChange=${e=>{setMonth(+e.target.value);if(full){const t=scr.current?.querySelector(`th[data-m="${e.target.value}"]`);if(t)scr.current.scrollLeft=t.offsetLeft-88}}}>${MES.map((m,i)=>html`<option key=${i} value=${i}>${m}</option>`)}</select>
@@ -337,6 +356,7 @@ function App({init}){
       <div class="kpi"><span>Día con más ocupación ${per}</span><b>${bestTxt}</b><small>${stats.best?`${stats.best.k} de ${slots.length} horas ocupadas`:'Sin grupos en el periodo'}</small></div>
     </section>
     <div class="legend">${['b','r','v'].map(s=>html`<span key=${s}><i style=${{background:ST[s].c}}></i>${ST[s].t} <em>${fmtN(stats.c[s])} ${stats.c[s]===1?'hora':'horas'}</em></span>`)}${(()=>{const n=days.filter(d=>HOL.has(d)).length;return n?html`<span><i class="hol"></i>Día festivo · día bloqueado <em>${n} ${n===1?'día':'días'}</em></span>`:null})()}</div>
+    ${mode==='dia'?html`<${YearMap} days=${days} per=${stats.per} best=${stats.best} nh=${slots.length} year=${year}/>`:html`
     <div class="gridcard"><div class="scroll" ref=${scr} onScroll=${()=>tip&&setTip(null)}>
       <table class="cal" onMouseOver=${e=>showTip(e)} onMouseLeave=${()=>setTip(null)} onClick=${e=>showTip(e,true)}>
         <thead>
@@ -356,7 +376,7 @@ function App({init}){
           ${days.map((d,i)=>{const k=stats.per[i],ms=dt(d).getUTCDate()===1;return html`<td key=${d} class=${(k?'':'z ')+(stats.best&&k===stats.best.k?'hi ':'')+(ms?'ms':'')} title=${HOL.has(d)?'Día festivo: día bloqueado':null}>${HOL.has(d)?'F':k||'–'}</td>`})}
         </tr></tfoot>
       </table>
-    </div></div>
+    </div></div>`}
     <${DayTable} data=${data} scope=${scope} days=${days} slots=${slots} occ=${occ}/>
     <div class="foot">
       <p><b>Fuente:</b> reportes del Programa Anual de Actividades 2027 del Sistema de Información de Prestaciones Sociales Institucionales. Fecha de consulta: 14 de diciembre de 2026.</p>
@@ -435,6 +455,26 @@ async function buildXlsx(o){
 }
 
 /* ---------- tabla sencilla: horas ocupadas por día e instalación ---------- */
+/* ---------- mapa anual (meses × días) ---------- */
+const heatC=(k,n)=>{if(!k)return null;const t=Math.pow(Math.min(k/Math.max(n,1),1),.7);const a=[0xF2,0xD7,0xDF],b=[0x9B,0x22,0x47];
+  return {bg:'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')',fg:t>.35?'#fff':'#6b1730'}};
+function YearMap({days,per,best,nh,year}){
+  const k=new Map(days.map((d,i)=>[d,per[i]]));
+  const ms=[...new Set(days.map(d=>dt(d).getUTCMonth()))];
+  const steps=[1,Math.round(nh/4),Math.round(nh/2),Math.round(nh*3/4),nh].filter((v,i,a)=>v>0&&a.indexOf(v)===i);
+  return html`<div class="ymap"><div class="yscroll"><table class="ym">
+    <thead><tr><th class="m">Mes</th>${Array.from({length:31},(_,i)=>html`<th key=${i}>${i+1}</th>`)}<th class="t">Total</th></tr></thead>
+    <tbody>${ms.map(m=>{let tot=0;return html`<tr key=${m}><th class="m">${MES[m]}</th>${Array.from({length:31},(_,i)=>{
+      const d=ser(year,m,i+1);if(dt(d).getUTCMonth()!==m)return html`<td key=${i} class="x"></td>`;
+      const w=dow(d),v=k.get(d);if(v===undefined)return html`<td key=${i} class="x"></td>`;
+      const lbl=fmtLong.format(dt(d)).replace(/^./,c=>c.toUpperCase());
+      if(HOL.has(d))return html`<td key=${i} class="f" title=${lbl+' · Día festivo (bloqueado)'}>F</td>`;
+      tot+=v;const c=heatC(v,nh);
+      return html`<td key=${i} class=${(!v?(w>4?'we':'z'):'')+(best&&best.d===d?' hi':'')} style=${c?{background:c.bg,color:c.fg}:null} title=${lbl+' · '+(v?v+' de '+nh+' horas ocupadas':'sin horas ocupadas')}><span class="wd">${WD[w][0]}</span>${v||''}</td>`})}
+      <td class="t">${fmtN(tot)}</td></tr>`})}</tbody></table></div>
+    <div class="ylg"><span>Horas ocupadas por día:</span>${steps.map(v=>{const c=heatC(v,nh);return html`<span key=${v}><i style=${{background:c.bg}}></i>${v}</span>`})}
+      <span><i class="z"></i>Sin grupos (lunes a viernes)</span><span><i class="we"></i>Fin de semana sin grupos</span><span><i class="f"></i>F · Día festivo (bloqueado)</span></div></div>`;
+}
 function DayTable({data,scope,days,slots,occ}){
   const res=useMemo(()=>{
     const ids=(scope?[...scope]:data.i.map((_,i)=>i)).sort((a,b)=>coll.compare(data.i[a].slice(1).join('|'),data.i[b].slice(1).join('|')));
