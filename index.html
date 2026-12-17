@@ -96,6 +96,7 @@ table.cal{border-collapse:separate;border-spacing:0;font-size:12px}
 .tip ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .tip li b{font-weight:600;display:block}
 .tip li span{color:var(--mute);font-size:12px}
+.cal td.empty{padding:18px 16px;text-align:left;color:var(--mute);font-size:14px;white-space:normal;position:sticky;left:0}
 .foot{color:var(--mute);font-size:13px;margin:14px 0 30px;padding-top:12px;border-top:1px solid var(--line)}.foot p{margin:0 0 4px}.foot b{color:var(--ink);font-weight:600}
 .foot label{cursor:pointer;text-decoration:underline}
 .foot input{display:none}
@@ -214,10 +215,11 @@ function App({init}){
   const [month,setMonth]=useState(init.month??0);
   const [full,setFull]=useState(!!init.full);
   const [only,setOnly]=useState(!!init.only);
+  const [prog,setProg]=useState(!!init.prog);
   const [tip,setTip]=useState(null);
   const [msg,setMsg]=useState('');
   const scr=useRef();
-  const st=useRef();st.current={f,month,full,only};
+  const st=useRef();st.current={f,month,full,only,prog};
   useEffect(()=>{window.claude?.hot?.snapshot?.(()=>st.current)},[]);
 
 
@@ -236,11 +238,11 @@ function App({init}){
     return {y0,n,o};
   },[data,scope,year]);
 
-  const slots=only?SLOTS.filter(h=>TARGET.has(h)):SLOTS;
   const days=useMemo(()=>{
     const a=full?occ.y0:ser(year,month,1),b=full?occ.y0+occ.n:ser(year,month+1,1);
     return Array.from({length:b-a},(_,i)=>a+i);
   },[full,year,month,occ]);
+  const slots=useMemo(()=>(only?SLOTS.filter(h=>TARGET.has(h)):SLOTS).filter(h=>!prog||days.some(d=>occ.o[(d-occ.y0)*16+h-6])),[only,prog,days,occ]);
 
   const state=(d,h)=>{const w=dow(d),busy=occ.o[(d-occ.y0)*16+h-6];
     if(!busy&&w<5&&TARGET.has(h))return'b';if(!busy&&w>4)return'g';if(busy)return'r';return'v'};
@@ -287,7 +289,7 @@ function App({init}){
   const exportXl=async()=>{
     if(!dl||xs==='busy')return;setXs('busy');
     try{
-      const {buf}=await buildXlsx({data,scopeTxt,periodTxt,days,slots,state,occ,stats,only,scope,year});
+      const {buf}=await buildXlsx({data,scopeTxt,periodTxt,days,slots,state,occ,stats,only,prog,scope,year});
       const nm=(f.i>=0?data.i[f.i][2]+' - '+data.i[f.i][3]:f.u||f.o||'Todas las instalaciones').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
       await dl.save({filename:`Calendario de ocupación - ${periodTxt} - ${nm}.xlsx`,data:new Blob([buf])});
       setXs('ok');
@@ -313,6 +315,7 @@ function App({init}){
         <button class=${full?'on':''} onClick=${()=>setFull(true)}>Ver año completo</button>
       </div></div>
       <label class="chk"><input type="checkbox" id="only" checked=${only} onChange=${e=>setOnly(e.target.checked)}/>Solo ventanas objetivo</label>
+      <label class="chk"><input type="checkbox" id="prog" checked=${prog} onChange=${e=>setProg(e.target.checked)}/>Solo horas programadas</label>
       ${dl&&html`<div class="xl"><button class="xlb" onClick=${exportXl} disabled=${xs==='busy'}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${xs==='busy'?'Generando…':'Descargar Excel'}</button>${xsTxt&&xs!=='busy'?html`<span role="status">${xsTxt}</span>`:null}</div>`}
     </div>
     ${msg&&html`<div class="msg">${msg}</div>`}
@@ -330,6 +333,7 @@ function App({init}){
           <tr class="dn">${days.map(d=>{const w=dow(d),x=dt(d).getUTCDate();return html`<th key=${d} class=${(w>4?'we ':'')+(x===1?'ms':'')}>${x}</th>`})}</tr>
         </thead>
         <tbody>
+          ${!slots.length?html`<tr><td colSpan=${days.length+3} class="empty">No hay horas programadas en este periodo${only?' dentro de las ventanas objetivo':''}.</td></tr>`:null}
           ${slots.map(h=>html`<tr key=${h} class=${TARGET.has(h)?'tg':''}>
             <th class="fx">${hh(h)}-${hh(h+1)}</th><th class="c2">${hh(h)}:00</th><th class="c2">${hh(h+1)}:00</th>
             ${days.map(d=>{const s=state(d,h),ms=dt(d).getUTCDate()===1;return html`<td key=${d} data-d=${d} data-h=${h} class=${'c '+s+(ms?' ms':'')+(tip&&tip.d===d&&tip.h===h?' sel':'')}></td>`})}
@@ -353,7 +357,7 @@ let xlLib=null;
 const loadXL=()=>xlLib||(xlLib=new Promise((ok,ko)=>{if(window.ExcelJS)return ok(window.ExcelJS);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>{xlLib=null;ko(new Error('No se pudo cargar el generador de Excel.'))};document.head.appendChild(s)}));
 const argb=h=>'FF'+h.replace('#','').toUpperCase();
 async function buildXlsx(o){
-  const {data,scopeTxt,periodTxt,days,slots,state,occ,stats,only,scope,year}=o;
+  const {data,scopeTxt,periodTxt,days,slots,state,occ,stats,only,prog,scope,year}=o;
   const XL=await loadXL();
   const wb=new XL.Workbook();wb.creator='Calendario de ocupación por fecha y hora';wb.created=new Date();
   const ws=wb.addWorksheet('Calendario',{properties:{defaultRowHeight:16},pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
@@ -367,7 +371,7 @@ async function buildXlsx(o){
   const put=(txt,f)=>{const c=ws.getCell(r,1);c.value=txt;c.font=font(f);r++};
   put('Calendario de ocupación por fecha y hora',{size:15,bold:true,color:{argb:argb(VO)}});
   put('Alcance: '+scopeTxt,{size:10});
-  put('Periodo: '+periodTxt+(only?' · solo ventanas fijas':''),{size:10});
+  put('Periodo: '+periodTxt+(only?' · solo ventanas fijas':'')+(prog?' · solo horas programadas':''),{size:10});
   put(`Horas libres en ventanas fijas: ${stats.c.b.toLocaleString('es-MX')}  ·  Día con más ocupación: ${stats.best?`${WD[dow(stats.best.d)]} ${fmtShort.format(dt(stats.best.d))} (${stats.best.k} de ${slots.length} horas ocupadas)`:'sin grupos en el periodo'}`,{size:10});
   r++;
   const h0=r,C0=4;

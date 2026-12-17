@@ -10,6 +10,7 @@ Abre `index.html` en el navegador o publícalo con GitHub Pages. La página es a
 
 - Filtros en cascada: OOAD, UOPSI e Instalación.
 - Vista por mes o del año completo, con horas de 06:00 a 22:00.
+- Casillas para mostrar solo las ventanas objetivo o solo las horas programadas.
 - Estados por hora: ventanas fijas (de 8:00 a 10:00, de 13:00 a 15:00 y de 19:00 a 21:00, lunes a viernes), ocupada y con disponibilidad.
 - Detalle de los grupos programados al pasar el cursor por cada celda.
 - Descarga del reporte en Excel (cuadrícula a colores y lista de grupos programados).
