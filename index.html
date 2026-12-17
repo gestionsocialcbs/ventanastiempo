@@ -226,7 +226,7 @@ function App({init}){
   const [f,setF]=useState(init.f??{o:'',u:'',i:-1});
   const year=2027;
   const [month,setMonth]=useState(init.month??0);
-  const [full,setFull]=useState(!!init.full);
+  const [full,setFull]=useState(init.full===undefined?true:!!init.full);
   const [only,setOnly]=useState(!!init.only);
   const [prog,setProg]=useState(!!init.prog);
   const [tip,setTip]=useState(null);
@@ -318,14 +318,14 @@ function App({init}){
     </div>
     <div class="bar" style=${{marginTop:0}}>
       <div class="fld"><span>Año</span><div class="clave"><b>2027</b></div></div>
+      <div class="fld"><span>Vista</span><div class="nav">
+        <button class=${full?'on':''} onClick=${()=>setFull(true)}>Ver año completo</button>
+        <button class=${!full?'on':''} onClick=${()=>setFull(false)}>Mes</button>
+      </div></div>
       <div class="fld"><span>${full?'Ir al mes':'Mes'}</span><div class="nav">
         <button aria-label="Mes anterior" onClick=${()=>step(-1)} disabled=${full||month===0}>‹</button>
         <select id="month" class="lbl" value=${month} onChange=${e=>{setMonth(+e.target.value);if(full){const t=scr.current?.querySelector(`th[data-m="${e.target.value}"]`);if(t)scr.current.scrollLeft=t.offsetLeft-88}}}>${MES.map((m,i)=>html`<option key=${i} value=${i}>${m}</option>`)}</select>
         <button aria-label="Mes siguiente" onClick=${()=>step(1)} disabled=${full||month===11}>›</button>
-      </div></div>
-      <div class="fld"><span>Vista</span><div class="nav">
-        <button class=${!full?'on':''} onClick=${()=>setFull(false)}>Mes</button>
-        <button class=${full?'on':''} onClick=${()=>setFull(true)}>Ver año completo</button>
       </div></div>
       <label class="chk"><input type="checkbox" id="only" checked=${only} onChange=${e=>setOnly(e.target.checked)}/>Solo ventanas objetivo</label>
       <label class="chk"><input type="checkbox" id="prog" checked=${prog} onChange=${e=>setProg(e.target.checked)}/>Solo horas programadas</label>
