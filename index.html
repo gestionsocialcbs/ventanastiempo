@@ -127,29 +127,6 @@ table.ym{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabula
 .ylg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:10px;align-items:center}
 .ylg i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:#F3F4F6;border:1px solid var(--line)}
 .ylg i.we{background:#E3E3E3}.ylg i.f{background:var(--deep);border-color:var(--deep)}
-.dt tr.pick{cursor:pointer}.dt tr.pick:hover td{background:light-dark(#F1F6F4,#1d2b36)}
-.dt tr.pick:focus-visible{outline:2px solid var(--oro);outline-offset:-2px}
-.dt tr.pick.on td{background:light-dark(#DCEAE5,#22404a);font-weight:700}.dt tr.pick.on td:first-child{box-shadow:inset 4px 0 0 var(--navy)}
-.dside{display:grid;grid-template-columns:minmax(0,max-content) minmax(500px,1fr);gap:20px;align-items:start}
-.dside>.dwrap{max-width:100%}
-.gdet{min-width:0;position:sticky;top:12px}
-.gdet>.dwrap{width:auto;max-height:70vh}
-.gempty{border:1px dashed var(--line);border-radius:10px;padding:18px 20px;color:var(--mute);background:var(--card)}.gempty h3{margin:0 0 6px;font-size:17px;color:light-dark(#002F2A,#e6ebf0)}.gempty p{margin:0;font-size:14px}
-@media(max-width:1100px){.dside{grid-template-columns:minmax(0,1fr)}.gdet{position:static}}
-.ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
-.ghead h3{margin:0;font-size:17px;color:light-dark(#002F2A,#e6ebf0)}.ghead p{margin:4px 0 0;color:var(--mute);font-size:14px}
-.gclose{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
-.gclose:hover{border-color:var(--navy)}
-.dt.gt{font-size:13px}.dt.gt th,.dt.gt td{padding:6px 10px}.dt.gt th{min-width:0}
-.dt.gt td.wrap{white-space:normal;min-width:150px}.dt.gt td.dd{min-width:90px;max-width:120px}
-.dt.gt td small{display:block;color:var(--mute);font-size:11.5px;font-weight:400;margin-top:2px;line-height:1.3}
-.dt.gt td.vg{font-size:12px;line-height:1.35}
-.dt.gt th{max-width:none}
-.dt th{z-index:2}
-.gdet>.dwrap>table.gt{width:100%}
-.dt.gt.sel tbody tr td{color:light-dark(#9aa3ad,#6b7785)}.dt.gt.sel tbody tr td small{color:inherit}
-.dt.gt.sel tbody tr.hit td{color:var(--ink);background:light-dark(#DCEAE5,#22404a)}.dt.gt.sel tbody tr.hit td small{color:var(--mute)}.dt.gt tbody tr.hit td:first-child{box-shadow:inset 4px 0 0 var(--navy)}
-.gsel{color:light-dark(#9B2247,#f0a9bd);font-weight:600}
 .logos{background:#fff;border-bottom:3px solid #A57F2C;padding:12px 0}.logos .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}.logos img{display:block;height:56px;width:auto;max-width:100%;object-fit:contain;object-position:left}.dep{margin:0 0 0 auto;text-align:right;color:#1E5B4F;font-size:13.5px;line-height:1.4}.dep b{font-weight:700}@media(max-width:600px){.logos img{height:auto}}
 </style>
 </head>
@@ -511,37 +488,13 @@ function DayTable({data,scope,days,slots,occ}){
   },[data,scope,days,slots,occ]);
   const one=res.n===1,uo=new Set(res.ids.map(i=>data.i[i][2])).size===1;
   const fdate=new Intl.DateTimeFormat('es-MX',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
-  const [sel,setSel]=useState(null);
-  const cur=sel!=null&&res.rows.some(r=>r.d===sel)?sel:null;
-  const order=useMemo(()=>new Map(res.ids.map((id,k)=>[id,k])),[res]);
-  const all=useMemo(()=>{const s=new Set();
-    for(const d of days)for(const h of slots){const gs=occ.o[(d-occ.y0)*16+h-6];if(gs)for(const g of gs)s.add(g)}
-    const list=[...s].sort((a,b)=>{const A=data.g[a],B=data.g[b];return (order.get(A[0])-order.get(B[0]))||(A[3]-B[3])||coll.compare(data.a[A[1]],data.a[B[1]])});
-    return{list,acts:new Set(list.map(g=>data.g[g][1])).size};
-  },[days,slots,occ,data,order]);
-  const on=useMemo(()=>{if(cur==null)return null;const s=new Set();
-    for(const h of slots){const gs=occ.o[(cur-occ.y0)*16+h-6];if(gs)for(const g of gs)s.add(g)}return s},[cur,slots,occ]);
-  const gref=useRef();
-  useEffect(()=>{const w=gref.current;if(!w)return;const r=w.querySelector('tr.hit');if(r)w.scrollTop=r.offsetTop-(w.querySelector('thead')?.offsetHeight||0)-4;else w.scrollTop=0},[cur]);
-  const pick=d=>setSel(s=>s===d?null:d);
-  const fd=s=>fdate.format(dt(s));
   return html`<section class="dtab">
-    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}. Selecciona una fecha para resaltar sus grupos en la tabla de actividades.</p>
-    <div class="dside"><div class="dwrap"><table class="dt">
+    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}.</p>
+    <div class="dwrap"><table class="dt">
       <thead><tr><th>Día</th><th>Fecha</th>${res.ids.map(i=>html`<th key=${i} class="num">${one?'Horas ocupadas':uo?data.i[i][3]:`${data.i[i][2]} · ${data.i[i][3]}`}</th>`)}</tr></thead>
-      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d} class=${'pick'+(HOL.has(r.d)?' fest':'')+(cur===r.d?' on':'')} tabIndex="0" aria-selected=${cur===r.d} onClick=${()=>pick(r.d)} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(r.d)}}}><td>${WD[dow(r.d)]}${HOL.has(r.d)?html` <span class="ftag">Festivo</span>`:''}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
+      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d} class=${HOL.has(r.d)?'fest':null}><td>${WD[dow(r.d)]}${HOL.has(r.d)?html` <span class="ftag">Festivo</span>`:''}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
       ${res.ids.length?html`<tfoot><tr><td colSpan="2">Total</td>${res.tot.map((v,k)=>html`<td key=${k} class="num">${fmtN(v)}</td>`)}</tr></tfoot>`:null}
     </table></div>
-    ${all.list.length?html`<div class="gdet" aria-live="polite">
-      <div class="ghead"><div><h3>Actividades y grupos programados</h3>
-        <p>${fmtN(all.list.length)} ${all.list.length===1?'grupo':'grupos'} · ${fmtN(all.acts)} ${all.acts===1?'actividad':'actividades'} en el periodo${on?html`<br/><span class="gsel">${fmtLong.format(dt(cur)).replace(/^./,c=>c.toUpperCase())}: ${fmtN(on.size)} ${on.size===1?'grupo resaltado':'grupos resaltados'}</span>`:html`<br/>Selecciona una fecha de la tabla para resaltar sus grupos.`}</p></div>
-        ${on?html`<button class="gclose" onClick=${()=>setSel(null)}>Quitar selección</button>`:null}</div>
-      <div class="dwrap" ref=${gref}><table class=${'dt gt'+(on?' sel':'')}>
-        <thead><tr><th>Actividad${one?'':uo?' · Instalación':' · UOPSI · Instalación'}</th><th>Horario</th><th>Días</th><th>Vigencia</th></tr></thead>
-        <tbody>${all.list.map(g=>{const x=data.g[g],ins=data.i[x[0]];return html`<tr key=${g} class=${on&&on.has(g)?'hit':null}>
-          <td class="wrap"><b>${data.a[x[1]]}</b>${one?null:html`<small>${uo?ins[3]:`${ins[2]} · ${ins[3]}`}</small>`}</td><td>${hm(x[3])}–${hm(x[4])}</td><td class="wrap dd">${daysTxt(x[2]).replace(/,/g,', ')}</td><td class="vg">${fd(x[5])}<br/>${fd(x[6])}</td></tr>`})}</tbody>
-      </table></div></div>`:null}
-    </div>
   </section>`;
 }
 
