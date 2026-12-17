@@ -20,3 +20,7 @@ Abre `index.html` en el navegador o publícalo con GitHub Pages. La página es a
 ## Fuente
 
 Reportes del Programa Anual de Actividades 2027 del Sistema de Información de Prestaciones Sociales Institucionales. Fecha de consulta: 14 de diciembre de 2026.
+
+## Reporte general en PDF
+
+[Reporte general de ocupación 2027](reporte-general-ocupacion-2027.pdf): resumen general, por OOAD, por UOPSI y una página por instalación, de enero a diciembre de 2027.
