@@ -71,6 +71,10 @@ table.cal{border-collapse:separate;border-spacing:0;font-size:12px}
 .cal th,.cal td{padding:0;text-align:center;white-space:nowrap}
 .cal thead th{background:var(--navy);color:#fff;font-weight:600;border-right:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)}
 .cal thead th.we{background:var(--oro);color:#fff}
+.cal thead th.hol{background:var(--deep);color:#fff}
+.legend i.hol{background:#D3D8D6;box-shadow:inset 0 4px 0 var(--deep)}
+table.dt tr.fest td{background:#EEF1F0}
+.ftag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;background:var(--deep);color:#fff;font-size:11px;font-weight:600}
 .cal thead tr.mo th{height:26px;font-size:13px;letter-spacing:.01em;text-align:left;padding-left:8px}
 .cal thead tr.wd th{height:20px;font-size:10.5px;font-weight:500}
 .cal thead tr.dn th{height:20px;font-size:12px}
@@ -81,7 +85,7 @@ table.cal{border-collapse:separate;border-spacing:0;font-size:12px}
 .cal tbody th.fx{text-align:left;font-weight:600}
 .cal tbody tr.tg th.fx{box-shadow:inset 4px 0 0 var(--navy)}
 .cal td.c{width:var(--cell);min-width:var(--cell);height:var(--cell);border-right:1px solid rgba(255,255,255,.75);border-bottom:1px solid rgba(255,255,255,.75);cursor:default}
-.cal td.b{background:var(--blue)}.cal td.g{background:var(--gray)}.cal td.r{background:var(--red)}.cal td.v{background:var(--green)}
+.cal td.b{background:var(--blue)}.cal td.g{background:var(--gray)}.cal td.r{background:var(--red)}.cal td.v{background:var(--green)}.cal td.f{background:#D3D8D6}
 .cal .ms{border-left:2px solid var(--deep)!important}
 .cal thead .ms{border-left:2px solid #fff!important}
 .cal td.c:hover,.cal td.c.sel{outline:2px solid #A57F2C;outline-offset:-2px}
@@ -133,6 +137,8 @@ const WD=['Lun','Mar','Mier','Jue','Vie','Sab','Dom'];
 const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const SLOTS=Array.from({length:16},(_,k)=>6+k);
 const TARGET=new Set([8,9,13,14,19,20]);
+/* días festivos 2027 (calendario de procesos operativos) */
+const HOL=new Set([[1,1],[2,1],[3,15],[3,25],[3,26],[3,27],[5,1],[5,10],[9,15],[9,16],[11,15],[12,25]].map(([m,d])=>Math.round((Date.UTC(2027,m-1,d)-Date.UTC(1899,11,30))/864e5)));
 const hh=h=>String(h).padStart(2,'0');
 const hm=m=>hh(Math.floor(m/60))+':'+hh(m%60);
 const fmtLong=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -140,7 +146,7 @@ const fmtShort=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',time
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const daysTxt=mask=>WD.filter((_,i)=>mask>>i&1).join(',');
 const fmtN=n=>n.toLocaleString('es-MX');
-const ST={b:{c:'#1E5B4F',t:'Ventanas fijas (de 8:00 hs. a 10:00 hs., de 13:00 hs. a 15:00 hs. y de 19:00 hs. a 21:00 hs.)'},g:{c:'#EDEDED',t:'Libre en fin de semana'},r:{c:'#E8B9C7',t:'Ocupada'},v:{c:'#C4DED4',t:'Con disponibilidad'}};
+const ST={b:{c:'#1E5B4F',t:'Ventanas fijas (de 8:00 hs. a 10:00 hs., de 13:00 hs. a 15:00 hs. y de 19:00 hs. a 21:00 hs.)'},g:{c:'#EDEDED',t:'Libre en fin de semana'},f:{c:'#D3D8D6',t:'Día festivo'},r:{c:'#E8B9C7',t:'Ocupada'},v:{c:'#C4DED4',t:'Con disponibilidad'}};
 
 /* ---------- carga de CSV opcional ---------- */
 function parseCSV(text){
@@ -252,10 +258,10 @@ function App({init}){
   const slots=useMemo(()=>(only?SLOTS.filter(h=>TARGET.has(h)):SLOTS).filter(h=>!prog||days.some(d=>occ.o[(d-occ.y0)*16+h-6])),[only,prog,days,occ]);
 
   const state=(d,h)=>{const w=dow(d),busy=occ.o[(d-occ.y0)*16+h-6];
-    if(!busy&&w<5&&TARGET.has(h))return'b';if(!busy&&w>4)return'g';if(busy)return'r';return'v'};
+    if(!busy&&HOL.has(d))return'f';if(!busy&&w<5&&TARGET.has(h))return'b';if(!busy&&w>4)return'g';if(busy)return'r';return'v'};
 
   const stats=useMemo(()=>{
-    const c={b:0,g:0,r:0,v:0},per=[],gs=new Set();let best=null;
+    const c={b:0,g:0,f:0,r:0,v:0},per=[],gs=new Set();let best=null;
     for(const d of days){let k=0;for(const h of slots){const s=state(d,h);c[s]++;if(s=='r'){k++;for(const x of occ.o[(d-occ.y0)*16+h-6])gs.add(x)}}per.push(k);if(k&&(!best||k>best.k))best={d,k}}
     const tot=days.length*slots.length;
     return{c,per,tot,best,pct:tot?c.r/tot*100:0,groups:gs.size};
@@ -330,14 +336,14 @@ function App({init}){
       <div class="kpi k1"><span>Horas libres en ventana objetivo ${per}</span><b>${fmtN(stats.c.b)}</b><small>Lunes a viernes, 08–10, 13–15 y 19–21 h</small></div>
       <div class="kpi"><span>Día con más ocupación ${per}</span><b>${bestTxt}</b><small>${stats.best?`${stats.best.k} de ${slots.length} horas ocupadas`:'Sin grupos en el periodo'}</small></div>
     </section>
-    <div class="legend">${['b','r','v'].map(s=>html`<span key=${s}><i style=${{background:ST[s].c}}></i>${ST[s].t} <em>${fmtN(stats.c[s])} ${stats.c[s]===1?'hora':'horas'}</em></span>`)}</div>
+    <div class="legend">${['b','r','v'].map(s=>html`<span key=${s}><i style=${{background:ST[s].c}}></i>${ST[s].t} <em>${fmtN(stats.c[s])} ${stats.c[s]===1?'hora':'horas'}</em></span>`)}${(()=>{const n=days.filter(d=>HOL.has(d)).length;return n?html`<span><i class="hol"></i>Día festivo <em>${n} ${n===1?'día':'días'}</em></span>`:null})()}</div>
     <div class="gridcard"><div class="scroll" ref=${scr} onScroll=${()=>tip&&setTip(null)}>
       <table class="cal" onMouseOver=${e=>showTip(e)} onMouseLeave=${()=>setTip(null)} onClick=${e=>showTip(e,true)}>
         <thead>
           <tr class="mo"><th class="fx" rowSpan="3">Horario</th><th class="c2" rowSpan="3">Inicio</th><th class="c2" rowSpan="3">Fin</th>
             ${months.map(x=>html`<th key=${x.m} data-m=${x.m} colSpan=${x.n} class="ms">${MES[x.m]} ${year}</th>`)}</tr>
-          <tr class="wd">${days.map(d=>{const w=dow(d),x=dt(d).getUTCDate();return html`<th key=${d} class=${(w>4?'we ':'')+(x===1?'ms':'')}>${WD[w]}</th>`})}</tr>
-          <tr class="dn">${days.map(d=>{const w=dow(d),x=dt(d).getUTCDate();return html`<th key=${d} class=${(w>4?'we ':'')+(x===1?'ms':'')}>${x}</th>`})}</tr>
+          <tr class="wd">${days.map(d=>{const w=dow(d),x=dt(d).getUTCDate();return html`<th key=${d} class=${(HOL.has(d)?'hol ':w>4?'we ':'')+(x===1?'ms':'')} title=${HOL.has(d)?'Día festivo':null}>${WD[w]}</th>`})}</tr>
+          <tr class="dn">${days.map(d=>{const w=dow(d),x=dt(d).getUTCDate();return html`<th key=${d} class=${(HOL.has(d)?'hol ':w>4?'we ':'')+(x===1?'ms':'')} title=${HOL.has(d)?'Día festivo':null}>${x}</th>`})}</tr>
         </thead>
         <tbody>
           ${!slots.length?html`<tr><td colSpan=${days.length+3} class="empty">No hay horas programadas en este periodo${only?' dentro de las ventanas objetivo':''}.</td></tr>`:null}
@@ -390,7 +396,7 @@ async function buildXlsx(o){
   days.forEach((d,i)=>{const last=i===days.length-1||dt(days[i+1]).getUTCMonth()!==dt(d).getUTCMonth();
     if(last){const c1=C0+start,c2=C0+i;if(c2>c1)ws.mergeCells(h0,c1,h0,c2);const x=ws.getCell(h0,c1);x.value=MES[dt(d).getUTCMonth()]+' '+year;x.font=font({bold:true,size:10,color:{argb:argb(WH)}});x.fill=fill(V);x.alignment={horizontal:'left',vertical:'middle'};start=i+1}});
   days.forEach((d,i)=>{const w=dow(d),ms=dt(d).getUTCDate()===1,c=C0+i;
-    [[h0+1,WD[w]],[h0+2,dt(d).getUTCDate()]].forEach(([rr,v])=>{const x=ws.getCell(rr,c);x.value=v;x.font=font({bold:rr===h0+2,size:rr===h0+1?7:9,color:{argb:argb(WH)}});x.fill=fill(w>4?ORO:V);x.alignment={horizontal:'center',vertical:'middle'};x.border={right:thin,bottom:thin,...(ms?{left:{style:'medium',color:{argb:argb(WH)}}}:{})}})});
+    [[h0+1,WD[w]],[h0+2,dt(d).getUTCDate()]].forEach(([rr,v])=>{const x=ws.getCell(rr,c);x.value=v;x.font=font({bold:rr===h0+2,size:rr===h0+1?7:9,color:{argb:argb(WH)}});x.fill=fill(HOL.has(d)?VO:w>4?ORO:V);x.alignment={horizontal:'center',vertical:'middle'};x.border={right:thin,bottom:thin,...(ms?{left:{style:'medium',color:{argb:argb(WH)}}}:{})}})});
   // filas de horas
   slots.forEach((h,j)=>{const rr=h0+3+j,tg=TARGET.has(h);
     const a=ws.getCell(rr,1);a.value=`${hh(h)}-${hh(h+1)}`;a.font=font({bold:true});a.alignment={horizontal:'left'};
@@ -409,6 +415,7 @@ async function buildXlsx(o){
   ws.getCell(rl,1).value='Leyenda';ws.getCell(rl,1).font=font({bold:true,size:10});rl++;
   ['b','r','v'].forEach(s=>{const sw=ws.getCell(rl,1);sw.fill=fill(ST[s].c);sw.border={top:thin,bottom:thin};
     const lb=ws.getCell(rl,2);lb.value=`${ST[s].t} — ${stats.c[s].toLocaleString('es-MX')} horas`;lb.font=font({size:9});rl++});
+  {const n=days.filter(d=>HOL.has(d)).length;if(n){const sw=ws.getCell(rl,1);sw.fill=fill(VO);const lb=ws.getCell(rl,2);lb.value=`Día festivo (encabezado verde oscuro) — ${n} ${n===1?'día':'días'}`;lb.font=font({size:9});rl++}}
   rl++;const src=ws.getCell(rl,1);src.value='Fuente: reportes del Programa Anual de Actividades 2027 del Sistema de Información de Prestaciones Sociales Institucionales. Fecha de consulta: 14 de diciembre de 2026.';src.font=font({size:9,italic:true,color:{argb:'FF555F6B'}});
   ws.getColumn(1).width=13;ws.getColumn(2).width=7;ws.getColumn(3).width=7;
   days.forEach((_,i)=>ws.getColumn(C0+i).width=4.2);
@@ -434,18 +441,19 @@ function DayTable({data,scope,days,slots,occ}){
     const pos=new Map(ids.map((id,k)=>[id,k]));
     const m=days.map(()=>new Array(ids.length).fill(0));
     days.forEach((d,j)=>{for(const h of slots){const gs=occ.o[(d-occ.y0)*16+h-6];if(!gs)continue;const seen=new Set();for(const g of gs){const ii=data.g[g][0];if(!seen.has(ii)){seen.add(ii);const k=pos.get(ii);if(k!=null)m[j][k]++}}}});
-    const tot=ids.map((_,k)=>m.reduce((a,r)=>a+r[k],0));
-    const rows=days.map((d,j)=>({d,v:m[j]})).filter(r=>r.v.some(x=>x>0));
-    return{ids,rows,tot};
+    const all=ids.map((_,k)=>m.reduce((a,r)=>a+r[k],0));
+    const keep=ids.map((_,k)=>k).filter(k=>all[k]>0);
+    const rows=days.map((d,j)=>({d,v:keep.map(k=>m[j][k])})).filter(r=>r.v.some(x=>x>0));
+    return{ids:keep.map(k=>ids[k]),tot:keep.map(k=>all[k]),rows,n:ids.length};
   },[data,scope,days,slots,occ]);
-  const one=res.ids.length===1,uo=new Set(res.ids.map(i=>data.i[i][2])).size===1;
+  const one=res.n===1,uo=new Set(res.ids.map(i=>data.i[i][2])).size===1;
   const fdate=new Intl.DateTimeFormat('es-MX',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
   return html`<section class="dtab">
-    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días con al menos un grupo programado.</p>
+    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}.</p>
     <div class="dwrap"><table class="dt">
       <thead><tr><th>Día</th><th>Fecha</th>${res.ids.map(i=>html`<th key=${i} class="num">${one?'Horas ocupadas':uo?data.i[i][3]:`${data.i[i][2]} · ${data.i[i][3]}`}</th>`)}</tr></thead>
-      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d}><td>${WD[dow(r.d)]}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
-      <tfoot><tr><td colSpan="2">Total</td>${res.tot.map((v,k)=>html`<td key=${k} class="num">${fmtN(v)}</td>`)}</tr></tfoot>
+      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d} class=${HOL.has(r.d)?'fest':null}><td>${WD[dow(r.d)]}${HOL.has(r.d)?html` <span class="ftag">Festivo</span>`:''}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
+      ${res.ids.length?html`<tfoot><tr><td colSpan="2">Total</td>${res.tot.map((v,k)=>html`<td key=${k} class="num">${fmtN(v)}</td>`)}</tr></tfoot>`:null}
     </table></div>
   </section>`;
 }
@@ -458,7 +466,7 @@ function Tip({t,occ,data,all,state}){
     let left=t.x+8;if(left+W>innerWidth-8)left=t.x-t.w-8-W;if(left<8)left=8;
     let top=t.y;if(top+H>innerHeight-8)top=Math.max(8,innerHeight-8-H);setPos({left,top})},[t]);
   return html`<div class="tip" ref=${ref} style=${pos} role="tooltip">
-    <h4>${fmtLong.format(dt(t.d)).replace(/^./,c=>c.toUpperCase())}</h4>
+    <h4>${fmtLong.format(dt(t.d)).replace(/^./,c=>c.toUpperCase())}${HOL.has(t.d)?' · Día festivo':''}</h4>
     <div class="st"><i style=${{background:ST[state].c}}></i>Hora ${hh(t.h)}:00–${hh(t.h+1)}:00 · ${ST[state].t}</div>
     ${ids.length?html`<ul>${ids.slice(0,MAX).map(i=>{const g=data.g[i],x=data.i[g[0]];return html`<li key=${i}><b>${data.a[g[1]]}</b><span>${hm(g[3])}–${hm(g[4])} · ${daysTxt(g[2])}${all?html`<br/>${x[2]} · ${x[3]}`:''}</span></li>`})}
       ${ids.length>MAX?html`<li><span>y ${ids.length-MAX} grupos más</span></li>`:''}</ul>`
