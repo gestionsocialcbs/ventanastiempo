@@ -13,7 +13,7 @@ Abre `index.html` en el navegador o publícalo con GitHub Pages. La página es a
 - Casillas para mostrar solo las ventanas objetivo o solo las horas programadas.
 - Estados por hora: ventanas fijas (de 8:00 a 10:00, de 13:00 a 15:00 y de 19:00 a 21:00, lunes a viernes), ocupada y con disponibilidad.
 - Detalle de los grupos programados al pasar el cursor por cada celda.
-- Tabla «Horas ocupadas por día» con día de la semana, fecha y horas ocupadas por instalación.
+- Tabla «Horas ocupadas por día» con día de la semana, fecha y horas ocupadas por instalación; solo incluye los días con al menos un grupo programado.
 - Descarga del reporte en Excel (cuadrícula a colores y lista de grupos programados).
 
 ## Fuente
