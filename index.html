@@ -97,6 +97,13 @@ table.cal{border-collapse:separate;border-spacing:0;font-size:12px}
 .tip li b{font-weight:600;display:block}
 .tip li span{color:var(--mute);font-size:12px}
 .cal td.empty{padding:18px 16px;text-align:left;color:var(--mute);font-size:14px;white-space:normal;position:sticky;left:0}
+.dtab{margin-top:28px}.dtab h2{margin:0 0 10px;font-size:20px;color:light-dark(#002F2A,#e6ebf0)}
+.dwrap{overflow:auto;max-height:70vh;max-width:100%;width:fit-content;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table.dt{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.dt th{position:sticky;top:0;background:#1E5B4F;color:#fff;font-weight:600;font-size:13px;text-align:left;padding:8px 12px;vertical-align:bottom;min-width:70px;max-width:180px;white-space:normal;line-height:1.25}
+.dt td{padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt .num{text-align:right}
+.dt tfoot td{font-weight:700;border-top:2px solid #1E5B4F;border-bottom:0;position:sticky;bottom:0;background:var(--card)}
 .foot{color:var(--mute);font-size:13px;margin:14px 0 30px;padding-top:12px;border-top:1px solid var(--line)}.foot p{margin:0 0 4px}.foot b{color:var(--ink);font-weight:600}
 .foot label{cursor:pointer;text-decoration:underline}
 .foot input{display:none}
@@ -344,6 +351,7 @@ function App({init}){
         </tr></tfoot>
       </table>
     </div></div>
+    <${DayTable} data=${data} scope=${scope} days=${days} slots=${slots} occ=${occ}/>
     <div class="foot">
       <p><b>Fuente:</b> reportes del Programa Anual de Actividades 2027 del Sistema de Información de Prestaciones Sociales Institucionales. Fecha de consulta: 14 de diciembre de 2026.</p>
       <p>Se consideran ${fmtN(data.g.length)} grupos programados en ${fmtN(data.i.length)} instalaciones. Una hora se considera ocupada si al menos un grupo se traslapa con ella.</p>
@@ -417,6 +425,28 @@ async function buildXlsx(o){
   g2.eachRow((row,i)=>{if(i>1)row.font={name:'Noto Sans',size:9}});
   g2.views=[{state:'frozen',ySplit:1}];g2.autoFilter={from:'A1',to:{row:1,column:9}};
   return {buf:await wb.xlsx.writeBuffer(),n:rows.length};
+}
+
+/* ---------- tabla sencilla: horas ocupadas por día e instalación ---------- */
+function DayTable({data,scope,days,slots,occ}){
+  const res=useMemo(()=>{
+    const ids=(scope?[...scope]:data.i.map((_,i)=>i)).sort((a,b)=>coll.compare(data.i[a].slice(1).join('|'),data.i[b].slice(1).join('|')));
+    const pos=new Map(ids.map((id,k)=>[id,k]));
+    const m=days.map(()=>new Array(ids.length).fill(0));
+    days.forEach((d,j)=>{for(const h of slots){const gs=occ.o[(d-occ.y0)*16+h-6];if(!gs)continue;const seen=new Set();for(const g of gs){const ii=data.g[g][0];if(!seen.has(ii)){seen.add(ii);const k=pos.get(ii);if(k!=null)m[j][k]++}}}});
+    const tot=ids.map((_,k)=>m.reduce((a,r)=>a+r[k],0));
+    return{ids,m,tot};
+  },[data,scope,days,slots,occ]);
+  const one=res.ids.length===1,uo=new Set(res.ids.map(i=>data.i[i][2])).size===1;
+  const fdate=new Intl.DateTimeFormat('es-MX',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+  return html`<section class="dtab">
+    <h2>Horas ocupadas por día</h2>
+    <div class="dwrap"><table class="dt">
+      <thead><tr><th>Día</th><th>Fecha</th>${res.ids.map(i=>html`<th key=${i} class="num">${one?'Horas ocupadas':uo?data.i[i][3]:`${data.i[i][2]} · ${data.i[i][3]}`}</th>`)}</tr></thead>
+      <tbody>${days.map((d,j)=>html`<tr key=${d}><td>${WD[dow(d)]}</td><td>${fdate.format(dt(d))}</td>${res.m[j].map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`)}</tbody>
+      <tfoot><tr><td colSpan="2">Total</td>${res.tot.map((v,k)=>html`<td key=${k} class="num">${fmtN(v)}</td>`)}</tr></tfoot>
+    </table></div>
+  </section>`;
 }
 
 function Tip({t,occ,data,all,state}){
