@@ -146,7 +146,7 @@ const fmtShort=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',time
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const daysTxt=mask=>WD.filter((_,i)=>mask>>i&1).join(',');
 const fmtN=n=>n.toLocaleString('es-MX');
-const ST={b:{c:'#1E5B4F',t:'Ventanas fijas (de 8:00 hs. a 10:00 hs., de 13:00 hs. a 15:00 hs. y de 19:00 hs. a 21:00 hs.)'},g:{c:'#EDEDED',t:'Libre en fin de semana'},f:{c:'#D3D8D6',t:'Día festivo'},r:{c:'#E8B9C7',t:'Ocupada'},v:{c:'#C4DED4',t:'Con disponibilidad'}};
+const ST={b:{c:'#1E5B4F',t:'Ventanas fijas (de 8:00 hs. a 10:00 hs., de 13:00 hs. a 15:00 hs. y de 19:00 hs. a 21:00 hs.)'},g:{c:'#EDEDED',t:'Libre en fin de semana'},f:{c:'#D3D8D6',t:'Día festivo · día bloqueado'},r:{c:'#E8B9C7',t:'Ocupada'},v:{c:'#C4DED4',t:'Con disponibilidad'}};
 
 /* ---------- carga de CSV opcional ---------- */
 function parseCSV(text){
@@ -246,7 +246,7 @@ function App({init}){
       const a=Math.max(g[5],y0),b=Math.min(g[6],y0+n-1);if(a>b||!g[2])return;
       const ks=[];for(let k=0;k<16;k++){const s=(6+k)*60;if(g[3]<s+60&&g[4]>s)ks.push(k)}
       if(!ks.length)return;
-      for(let d=a;d<=b;d++){if(!(g[2]>>dow(d)&1))continue;const base=(d-y0)*16;for(const k of ks)(o[base+k]||(o[base+k]=[])).push(gi)}
+      for(let d=a;d<=b;d++){if(!(g[2]>>dow(d)&1)||HOL.has(d))continue;const base=(d-y0)*16;for(const k of ks)(o[base+k]||(o[base+k]=[])).push(gi)}
     });
     return {y0,n,o};
   },[data,scope,year]);
@@ -336,7 +336,7 @@ function App({init}){
       <div class="kpi k1"><span>Horas libres en ventana objetivo ${per}</span><b>${fmtN(stats.c.b)}</b><small>Lunes a viernes, 08–10, 13–15 y 19–21 h</small></div>
       <div class="kpi"><span>Día con más ocupación ${per}</span><b>${bestTxt}</b><small>${stats.best?`${stats.best.k} de ${slots.length} horas ocupadas`:'Sin grupos en el periodo'}</small></div>
     </section>
-    <div class="legend">${['b','r','v'].map(s=>html`<span key=${s}><i style=${{background:ST[s].c}}></i>${ST[s].t} <em>${fmtN(stats.c[s])} ${stats.c[s]===1?'hora':'horas'}</em></span>`)}${(()=>{const n=days.filter(d=>HOL.has(d)).length;return n?html`<span><i class="hol"></i>Día festivo <em>${n} ${n===1?'día':'días'}</em></span>`:null})()}</div>
+    <div class="legend">${['b','r','v'].map(s=>html`<span key=${s}><i style=${{background:ST[s].c}}></i>${ST[s].t} <em>${fmtN(stats.c[s])} ${stats.c[s]===1?'hora':'horas'}</em></span>`)}${(()=>{const n=days.filter(d=>HOL.has(d)).length;return n?html`<span><i class="hol"></i>Día festivo · día bloqueado <em>${n} ${n===1?'día':'días'}</em></span>`:null})()}</div>
     <div class="gridcard"><div class="scroll" ref=${scr} onScroll=${()=>tip&&setTip(null)}>
       <table class="cal" onMouseOver=${e=>showTip(e)} onMouseLeave=${()=>setTip(null)} onClick=${e=>showTip(e,true)}>
         <thead>
@@ -353,14 +353,14 @@ function App({init}){
           </tr>`)}
         </tbody>
         <tfoot><tr><th class="fx">Horas ocupadas</th><th class="c2"></th><th class="c2"></th>
-          ${days.map((d,i)=>{const k=stats.per[i],ms=dt(d).getUTCDate()===1;return html`<td key=${d} class=${(k?'':'z ')+(stats.best&&k===stats.best.k?'hi ':'')+(ms?'ms':'')}>${k||'–'}</td>`})}
+          ${days.map((d,i)=>{const k=stats.per[i],ms=dt(d).getUTCDate()===1;return html`<td key=${d} class=${(k?'':'z ')+(stats.best&&k===stats.best.k?'hi ':'')+(ms?'ms':'')} title=${HOL.has(d)?'Día festivo: día bloqueado':null}>${HOL.has(d)?'F':k||'–'}</td>`})}
         </tr></tfoot>
       </table>
     </div></div>
     <${DayTable} data=${data} scope=${scope} days=${days} slots=${slots} occ=${occ}/>
     <div class="foot">
       <p><b>Fuente:</b> reportes del Programa Anual de Actividades 2027 del Sistema de Información de Prestaciones Sociales Institucionales. Fecha de consulta: 14 de diciembre de 2026.</p>
-      <p>Se consideran ${fmtN(data.g.length)} grupos programados en ${fmtN(data.i.length)} instalaciones. Una hora se considera ocupada si al menos un grupo se traslapa con ella.</p>
+      <p>Se consideran ${fmtN(data.g.length)} grupos programados en ${fmtN(data.i.length)} instalaciones. Una hora se considera ocupada si al menos un grupo se traslapa con ella. Los días festivos se bloquean completos: no cuentan como horas ocupadas, ventanas fijas ni horas con disponibilidad.</p>
     </div>
     ${tip&&html`<${Tip} t=${tip} occ=${occ} data=${data} all=${!scope||scope.size>1} state=${state(tip.d,tip.h)}/>`}
   </${React.Fragment}>`;
@@ -408,14 +408,14 @@ async function buildXlsx(o){
       if(s==='r'){const ids=occ.o[(d-occ.y0)*16+h-6]||[];x.note={texts:[{text:ids.slice(0,8).map(k=>{const g=data.g[k],ins=data.i[g[0]];return `${data.a[g[1]]} (${hm(g[3])}–${hm(g[4])})`+(scope&&scope.size===1?'':` · ${ins[2]} · ${ins[3]}`)}).join('\n')+(ids.length>8?`\ny ${ids.length-8} grupos más`:'')}]}}})});
   const rf=h0+3+slots.length;
   const lab=ws.getCell(rf,1);lab.value='Horas ocupadas';lab.font=font({bold:true});
-  days.forEach((d,i)=>{const k=stats.per[i],x=ws.getCell(rf,C0+i);x.value=k||'–';x.font=font({bold:!!k,color:{argb:k&&stats.best&&k===stats.best.k?argb('9B2247'):'FF333333'}});x.alignment={horizontal:'center'};x.border={top:{style:'medium',color:{argb:argb(V)}}}});
+  days.forEach((d,i)=>{const k=stats.per[i],x=ws.getCell(rf,C0+i);x.value=HOL.has(d)?'F':k||'–';x.font=font({bold:!!k,color:{argb:k&&stats.best&&k===stats.best.k?argb('9B2247'):'FF333333'}});x.alignment={horizontal:'center'};x.border={top:{style:'medium',color:{argb:argb(V)}}}});
   [1,2,3].forEach(c=>ws.getCell(rf,c).border={top:{style:'medium',color:{argb:argb(V)}}});
   // leyenda
   let rl=rf+2;
   ws.getCell(rl,1).value='Leyenda';ws.getCell(rl,1).font=font({bold:true,size:10});rl++;
   ['b','r','v'].forEach(s=>{const sw=ws.getCell(rl,1);sw.fill=fill(ST[s].c);sw.border={top:thin,bottom:thin};
     const lb=ws.getCell(rl,2);lb.value=`${ST[s].t} — ${stats.c[s].toLocaleString('es-MX')} horas`;lb.font=font({size:9});rl++});
-  {const n=days.filter(d=>HOL.has(d)).length;if(n){const sw=ws.getCell(rl,1);sw.fill=fill(VO);const lb=ws.getCell(rl,2);lb.value=`Día festivo (encabezado verde oscuro) — ${n} ${n===1?'día':'días'}`;lb.font=font({size:9});rl++}}
+  {const n=days.filter(d=>HOL.has(d)).length;if(n){const sw=ws.getCell(rl,1);sw.fill=fill(VO);const lb=ws.getCell(rl,2);lb.value=`Día festivo · día bloqueado (encabezado verde oscuro, «F» en Horas ocupadas) — ${n} ${n===1?'día':'días'}`;lb.font=font({size:9});rl++}}
   rl++;const src=ws.getCell(rl,1);src.value='Fuente: reportes del Programa Anual de Actividades 2027 del Sistema de Información de Prestaciones Sociales Institucionales. Fecha de consulta: 14 de diciembre de 2026.';src.font=font({size:9,italic:true,color:{argb:'FF555F6B'}});
   ws.getColumn(1).width=13;ws.getColumn(2).width=7;ws.getColumn(3).width=7;
   days.forEach((_,i)=>ws.getColumn(C0+i).width=4.2);
@@ -466,7 +466,7 @@ function Tip({t,occ,data,all,state}){
     let left=t.x+8;if(left+W>innerWidth-8)left=t.x-t.w-8-W;if(left<8)left=8;
     let top=t.y;if(top+H>innerHeight-8)top=Math.max(8,innerHeight-8-H);setPos({left,top})},[t]);
   return html`<div class="tip" ref=${ref} style=${pos} role="tooltip">
-    <h4>${fmtLong.format(dt(t.d)).replace(/^./,c=>c.toUpperCase())}${HOL.has(t.d)?' · Día festivo':''}</h4>
+    <h4>${fmtLong.format(dt(t.d)).replace(/^./,c=>c.toUpperCase())}${HOL.has(t.d)?' · Día festivo (bloqueado)':''}</h4>
     <div class="st"><i style=${{background:ST[state].c}}></i>Hora ${hh(t.h)}:00–${hh(t.h+1)}:00 · ${ST[state].t}</div>
     ${ids.length?html`<ul>${ids.slice(0,MAX).map(i=>{const g=data.g[i],x=data.i[g[0]];return html`<li key=${i}><b>${data.a[g[1]]}</b><span>${hm(g[3])}–${hm(g[4])} · ${daysTxt(g[2])}${all?html`<br/>${x[2]} · ${x[3]}`:''}</span></li>`})}
       ${ids.length>MAX?html`<li><span>y ${ids.length-MAX} grupos más</span></li>`:''}</ul>`
