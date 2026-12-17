@@ -127,6 +127,17 @@ table.ym{border-collapse:separate;border-spacing:3px;font-variant-numeric:tabula
 .ylg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:10px;align-items:center}
 .ylg i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:#F3F4F6;border:1px solid var(--line)}
 .ylg i.we{background:#E3E3E3}.ylg i.f{background:var(--deep);border-color:var(--deep)}
+.dt tr.pick{cursor:pointer}.dt tr.pick:hover td{background:light-dark(#F1F6F4,#1d2b36)}
+.dt tr.pick:focus-visible{outline:2px solid var(--oro);outline-offset:-2px}
+.dt tr.pick.on td{background:light-dark(#DCEAE5,#22404a);font-weight:700}.dt tr.pick.on td:first-child{box-shadow:inset 4px 0 0 var(--navy)}
+.dt .car{display:inline-block;width:14px;color:var(--navy);font-size:11px}
+.dt tr.gsub>td{padding:0;background:light-dark(#F7FAF9,#132029);white-space:normal}
+.gbox{position:sticky;left:0;width:fit-content;max-width:min(980px,92vw);padding:10px 14px 14px 26px;box-shadow:inset 4px 0 0 var(--navy)}
+.gbox p{margin:0 0 8px;color:var(--mute);font-size:13px}
+table.gmini{border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.gmini th{position:static;background:light-dark(#E6EFEC,#22364a);color:light-dark(#002F2A,#e6ebf0);font-weight:600;font-size:12px;padding:6px 10px;text-align:left;min-width:0;max-width:none;white-space:nowrap}
+.gmini td{padding:5px 10px;border-bottom:1px solid var(--line);white-space:normal;vertical-align:top}
+.gmini td:first-child{min-width:180px;max-width:320px}.gmini td.nw{white-space:nowrap}.gmini .num{text-align:right}
 .logos{background:#fff;border-bottom:3px solid #A57F2C;padding:12px 0}.logos .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}.logos img{display:block;height:56px;width:auto;max-width:100%;object-fit:contain;object-position:left}.dep{margin:0 0 0 auto;text-align:right;color:#1E5B4F;font-size:13.5px;line-height:1.4}.dep b{font-weight:700}@media(max-width:600px){.logos img{height:auto}}
 </style>
 </head>
@@ -488,11 +499,21 @@ function DayTable({data,scope,days,slots,occ}){
   },[data,scope,days,slots,occ]);
   const one=res.n===1,uo=new Set(res.ids.map(i=>data.i[i][2])).size===1;
   const fdate=new Intl.DateTimeFormat('es-MX',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+  const [open,setOpen]=useState(()=>new Set());
+  const order=new Map(res.ids.map((id,k)=>[id,k]));
+  const toggle=d=>setOpen(s=>{const n=new Set(s);n.has(d)?n.delete(d):n.add(d);return n});
+  const groupsOf=d=>{const hrs=new Map();
+    for(const h of slots){const gs=occ.o[(d-occ.y0)*16+h-6];if(gs)for(const g of gs)hrs.set(g,(hrs.get(g)||0)+1)}
+    const list=[...hrs.keys()].filter(g=>order.has(data.g[g][0])).sort((a,b)=>{const A=data.g[a],B=data.g[b];return (order.get(A[0])-order.get(B[0]))||(A[3]-B[3])||coll.compare(data.a[A[1]],data.a[B[1]])});
+    return{list,hrs}};
   return html`<section class="dtab">
-    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}.</p>
+    <h2>Horas ocupadas por día</h2><p class="dnote">Solo se muestran los días y las instalaciones con al menos un grupo programado${res.n>res.ids.length?` (${res.n-res.ids.length} ${res.n-res.ids.length===1?'instalación sin horas ocupadas en el periodo':'instalaciones sin horas ocupadas en el periodo'})`:''}. Haz clic en una fecha para ver sus grupos.</p>
     <div class="dwrap"><table class="dt">
       <thead><tr><th>Día</th><th>Fecha</th>${res.ids.map(i=>html`<th key=${i} class="num">${one?'Horas ocupadas':uo?data.i[i][3]:`${data.i[i][2]} · ${data.i[i][3]}`}</th>`)}</tr></thead>
-      <tbody>${res.rows.length?res.rows.map(r=>html`<tr key=${r.d} class=${HOL.has(r.d)?'fest':null}><td>${WD[dow(r.d)]}${HOL.has(r.d)?html` <span class="ftag">Festivo</span>`:''}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>`):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
+      <tbody>${res.rows.length?res.rows.map(r=>{const o=open.has(r.d),gd=o?groupsOf(r.d):null;return html`<${React.Fragment} key=${r.d}><tr class=${'pick'+(o?' on':'')} tabIndex="0" aria-expanded=${o} onClick=${()=>toggle(r.d)} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(r.d)}}}><td><span class="car">${o?'▾':'▸'}</span>${WD[dow(r.d)]}</td><td>${fdate.format(dt(r.d))}</td>${r.v.map((v,k)=>html`<td key=${k} class="num">${v}</td>`)}</tr>
+        ${o?html`<tr class="gsub"><td colSpan=${res.ids.length+2}><div class="gbox"><p>${fmtN(gd.list.length)} ${gd.list.length===1?'grupo':'grupos'} · ${fmtN(new Set(gd.list.map(g=>data.g[g][1])).size)} ${new Set(gd.list.map(g=>data.g[g][1])).size===1?'actividad':'actividades'}</p>
+          <table class="gmini"><thead><tr><th>Actividad</th>${one?null:html`<th>${uo?'Instalación':'UOPSI · Instalación'}</th>`}<th>Horario</th><th class="num">Horas en el día</th><th>Días</th></tr></thead>
+          <tbody>${gd.list.map(g=>{const x=data.g[g],ins=data.i[x[0]];return html`<tr key=${g}><td><b>${data.a[x[1]]}</b></td>${one?null:html`<td>${uo?ins[3]:`${ins[2]} · ${ins[3]}`}</td>`}<td class="nw">${hm(x[3])}–${hm(x[4])}</td><td class="num">${gd.hrs.get(g)}</td><td>${daysTxt(x[2]).replace(/,/g,', ')}</td></tr>`})}</tbody></table></div></td></tr>`:null}<//>`}):html`<tr><td colSpan=${res.ids.length+2} class="dempty">No hay días con grupos programados en este periodo.</td></tr>`}</tbody>
       ${res.ids.length?html`<tfoot><tr><td colSpan="2">Total</td>${res.tot.map((v,k)=>html`<td key=${k} class="num">${fmtN(v)}</td>`)}</tr></tfoot>`:null}
     </table></div>
   </section>`;
