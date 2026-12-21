@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1720);--card:light-dark(#fff,#16212c);--ink:light-dark(#1b2430,#e6ebf0);--mute:light-dark(#5b6675,#9aa7b4);--line:light-dark(#d9dee5,#2a3846);--navy:#1E5B4F;--deep:#002F2A;--guinda:#9B2247;--oro:#A57F2C;--lav:#A57F2C;--blue:#1E5B4F;--gray:#EDEDED;--red:#E8B9C7;--green:#C4DED4;--cell:22px}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1720);--card:light-dark(#fff,#16212c);--ink:light-dark(#1b2430,#e6ebf0);--mute:light-dark(#5b6675,#9aa7b4);--line:light-dark(#d9dee5,#2a3846);--navy:#1E5B4F;--deep:#002F2A;--guinda:#9B2247;--oro:#A57F2C;--lav:#A57F2C;--blue:#1F4E79;--gray:#EDEDED;--red:#E8B9C7;--green:#C4DED4;--cell:22px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
@@ -83,7 +83,7 @@ table.dt tr.fest td{background:#EEF1F0}
 .cal th.c2{min-width:52px;width:52px}
 .cal tbody th,.cal tfoot th{background:var(--card);font-weight:500;font-size:12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:var(--cell);padding:0 8px;font-variant-numeric:tabular-nums}
 .cal tbody th.fx{text-align:left;font-weight:600}
-.cal tbody tr.tg th.fx{box-shadow:inset 4px 0 0 var(--navy)}
+.cal tbody tr.tg th.fx{box-shadow:inset 4px 0 0 var(--blue)}
 .cal td.c{width:var(--cell);min-width:var(--cell);height:var(--cell);border-right:1px solid rgba(255,255,255,.75);border-bottom:1px solid rgba(255,255,255,.75);cursor:default}
 .cal td.b{background:var(--blue)}.cal td.g{background:var(--gray)}.cal td.r{background:var(--red)}.cal td.v{background:var(--green)}.cal td.f{background:#D3D8D6}
 .cal .ms{border-left:2px solid var(--deep)!important}
@@ -171,7 +171,7 @@ const fmtShort=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',time
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const daysTxt=mask=>WD.filter((_,i)=>mask>>i&1).join(',');
 const fmtN=n=>n.toLocaleString('es-MX');
-const ST={b:{c:'#1E5B4F',t:'Ventanas fijas (de 8:00 hs. a 10:00 hs., de 13:00 hs. a 15:00 hs. y de 19:00 hs. a 21:00 hs.)'},g:{c:'#EDEDED',t:'Libre en fin de semana'},f:{c:'#D3D8D6',t:'Día festivo · día bloqueado'},r:{c:'#E8B9C7',t:'Ocupada'},v:{c:'#C4DED4',t:'Con disponibilidad'}};
+const ST={b:{c:'#1F4E79',t:'Ventanas fijas (de 8:00 hs. a 10:00 hs., de 13:00 hs. a 15:00 hs. y de 19:00 hs. a 21:00 hs.)'},g:{c:'#EDEDED',t:'Libre en fin de semana'},f:{c:'#D3D8D6',t:'Día festivo · día bloqueado'},r:{c:'#E8B9C7',t:'Ocupada'},v:{c:'#C4DED4',t:'Con disponibilidad'}};
 
 /* ---------- carga de CSV opcional ---------- */
 function parseCSV(text){
